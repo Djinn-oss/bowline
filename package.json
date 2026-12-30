@@ -1,0 +1,15 @@
+{
+  "name": "bowline",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs --local && node scripts/serve.mjs",
+    "test": "node --test \"packages/bowline/test/*.test.mjs\"",
+    "drill": "node scripts/drill.mjs",
+    "deploy": "node scripts/deploy.mjs"
+  }
+}

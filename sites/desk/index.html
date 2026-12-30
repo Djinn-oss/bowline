@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bowline: four sites, one yes</title>
+  <meta name="description" content="All-or-nothing agreements across independent agentic websites. Every site says yes, or nothing is booked.">
+  <meta property="og:title" content="Bowline: four sites, one yes">
+  <meta property="og:description" content="All-or-nothing agreements across independent agentic websites.">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="agent-manifest" href="./agent-manifest.json">
+  <link rel="preload" href="./fonts/display.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./main.js"></script>
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="mark" href="#stage"><img src="./favicon.svg" alt="" width="26" height="26">Bowline</a>
+    <nav aria-label="Page"><a href="#assistant">Ask the agents</a><a href="#drill">Failure drill</a><a href="#build">Add it to your site</a></nav>
+  </header>
+
+  <main>
+    <div class="intro">
+      <h1>Four sites. One yes. Or nothing happened.</h1>
+      <p>The wedding venue flooded. A new date needs a hall, food, a band and a ride home from four sites that don’t know each other. Three out of four is a disaster, so Bowline books all of them or none.</p>
+    </div>
+
+    <div class="work">
+      <section id="stage" class="stage" aria-label="The four sites and the agreement between them">
+        <canvas id="ropes" aria-hidden="true"></canvas>
+        <div id="cards" class="cards"></div>
+        <div class="hub"><p id="hub-word" class="hub-word" role="status"></p><p id="hub-sub" class="hub-sub"></p></div>
+      </section>
+
+      <section class="panel" aria-labelledby="panel-title">
+        <h2 id="panel-title"></h2>
+        <p id="panel-text"></p>
+        <div id="panel-body"></div>
+        <div id="panel-actions" class="actions"></div>
+      </section>
+    </div>
+
+    <div class="under">
+      <section class="ledger" aria-labelledby="ledger-title">
+        <h2 id="ledger-title">What happened, step by step</h2>
+        <ol id="ledger"></ol>
+      </section>
+      <section class="trouble" aria-labelledby="trouble-title">
+        <h2 id="trouble-title">Make it go wrong</h2>
+        <p>Pick a failure, then book. It hits the live connection to that site.</p>
+        <div id="faults"></div>
+        <label class="reload"><input type="checkbox" id="reload"> <span>Reload this tab when two of the four are booked</span></label>
+      </section>
+    </div>
+
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <div class="section-head">
+        <h2 id="assistant-heading">Ask the agents</h2>
+        <p>Three agents run in this tab and use the same buttons you do. Watch them work with a scripted planner and no key, or chat with a real model on your own key.</p>
+      </div>
+      <div class="scripted">
+        <button id="scripted-run" type="button">Run the agents without a key</button>
+        <p>The published agent network runs for real. Only the model’s choices are scripted. You still approve each step.</p>
+        <ol id="scripted-log" hidden></ol>
+      </div>
+      <p id="assistant-status" role="status">Connecting the agents. If this message stays, they could not load, and the rest of the page still works.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div data-ns-slot="settings"></div>
+        <div class="assistant-panels"><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div></div>
+      </div>
+      <p class="fine">With a key, your messages and this desk’s data go to the AI provider you choose. The name on a booking never does.</p>
+    </section>
+
+    <section id="drill" class="drill" aria-labelledby="drill-title">
+      <div class="section-head">
+        <h2 id="drill-title">Two thousand bad days</h2>
+        <p>Replies vanish, sites go dark, holds get broken and the page closes half way. Run the same bad days against an agent that books one site after another, and against Bowline. Then compare what each one left behind.</p>
+      </div>
+      <button id="drill-run" type="button">Run 2,000 agreements in this tab</button>
+      <div id="drill-out" aria-live="polite"></div>
+    </section>
+
+    <section id="build" class="build" aria-labelledby="build-title">
+      <div class="section-head">
+        <h2 id="build-title">Add it to your site</h2>
+        <p>Bowline is a small open-source library with no dependencies. Your site keeps its own rules, its own data and its own agent.</p>
+      </div>
+      <div class="codes">
+        <figure><figcaption>To be bookable: one page on your site, plus one line in <code>agent-manifest.json</code></figcaption><pre><code>import { Participant } from "./lib/participant.js";
+import { serveParticipant } from "./lib/serve.js";
+
+serveParticipant(new Participant({
+  name: "Your shop",
+  quote: ({ date, guests }, { taken }) =&gt;
+    isFree(date, taken)
+      ? { ok: true, price: priceFor(guests) }
+      : { ok: false, reason: "Booked up." },
+}), { callers: ["https://a-desk-you-trust.example"] });
+
+// agent-manifest.json
+"bowline": { "version": 1, "participant": "./bowline.html" }</code></pre></figure>
+        <figure><figcaption>To book several sites as one</figcaption><pre><code>import { Coordinator, openPeer, webJournal }
+  from "./lib/index.js";
+
+const desk = new Coordinator({
+  peers: {
+    hall: await openPeer("https://hall.example"),
+    food: await openPeer("https://food.example"),
+  },
+  journal: webJournal("agreements"),
+});
+await desk.recover();          // after a crash or reload
+const held = await desk.hold(parties);
+if (held.phase === "held" &amp;&amp; await visitorSaysYes())
+  await desk.commit(held.id);  // every site, or none</code></pre></figure>
+      </div>
+      <form id="check" class="check">
+        <h3>Check a site</h3>
+        <p>Reads the site’s public manifest, asks for a price, places one hold and lets it go. It never books.</p>
+        <div class="check-row"><label for="check-url">Site address</label><input id="check-url" type="url" required><button type="submit">Check this site</button></div>
+        <ul id="check-out" aria-live="polite"></ul>
+      </form>
+      <p class="links"><a href="{{repo}}">Source code</a><a href="{{repo}}/blob/main/docs/PROTOCOL.md">The protocol</a><a href="./agent-manifest.json">Agent manifest</a><a href="./bowline_desk.network.json">Agent network</a></p>
+    </section>
+  </main>
+  <footer><p>The four businesses are invented and live on four separate origins. Nothing is paid and no real booking is made. Your bookings stay in this browser.</p></footer>
+
+  <dialog id="ask"><form method="dialog"><h2 id="ask-title" tabindex="-1" autofocus></h2><p id="ask-text"></p><div id="ask-body"></div><div class="actions"><button value="yes" id="ask-yes"></button><button value="no" id="ask-no" class="quiet"></button></div></form></dialog>
+</body>
+</html>

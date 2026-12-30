@@ -1,0 +1,11 @@
+{
+  "desk": { "project": "bowline-desk", "port": 4100, "localHost": "localhost" },
+  "vendors": {
+    "fernhill": { "project": "bowline-fernhill-barn", "port": 4101 },
+    "ladle": { "project": "bowline-copper-ladle", "port": 4102 },
+    "owls": { "project": "bowline-night-owls", "port": 4103 },
+    "loop": { "project": "bowline-loop-shuttles", "port": 4104 }
+  },
+  "hostSuffix": ".vercel.app",
+  "repo": "https://github.com/Djinn-oss/bowline"
+}

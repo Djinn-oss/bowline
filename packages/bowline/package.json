@@ -1,0 +1,10 @@
+{
+  "name": "bowline-web",
+  "version": "1.0.0",
+  "description": "All-or-nothing agreements across independent agentic websites. Zero dependencies.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": { ".": "./src/index.js", "./participant": "./src/participant.js", "./serve": "./src/serve.js", "./coordinator": "./src/coordinator.js", "./drill": "./src/drill.js", "./check": "./src/check.js" },
+  "files": ["src", "README.md"],
+  "scripts": { "test": "node --test \"test/*.test.mjs\"" }
+}
