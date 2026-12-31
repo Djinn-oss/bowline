@@ -17,7 +17,8 @@ const vendors = Object.entries(config.vendors).map(([id, site]) => ({ id, ...VEN
 const buildId = Date.now().toString(36);
 const skill = path.join(ROOT, "vendor/agentic-web");
 
-const read = (...p) => readFile(path.join(ROOT, ...p), "utf8");
+// Git on Windows may check files out with CRLF line ends, so every template is read as LF.
+const read = async (...p) => (await readFile(path.join(ROOT, ...p), "utf8")).replaceAll("\r\n", "\n");
 const fill = (text, values) => text.replace(/\{\{(\w+)\}\}/g, (whole, key) => { if (!(key in values)) throw new Error(`No value for ${whole}`); return values[key]; });
 const escape = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const json = (v) => `${JSON.stringify(v, null, 2)}\n`;
@@ -74,6 +75,7 @@ for (const v of vendors) {
   for (const name of ["index.html", "bowline/participant.html", "bowline/participant.js"]) await writeFile(path.join(dir, name), fill(await read("sites/vendor", name), values));
   const rules = (await read("sites/vendor/vendors.js")).replace(/export const VENDORS = \{[\s\S]*?\n\};\n/, () => `export const VENDOR = ${JSON.stringify(VENDORS[v.id], null, 2)};\n`)
     .replace(/^\/\/ Four invented[\s\S]*?\n(?=import)/, "// One invented business: its price list, and its own rule for what it can do on a date.\n");
+  if (!rules.includes("export const VENDOR = ")) throw new Error(`vendor.js for ${v.id} came out without its price list.`);
   await writeFile(path.join(dir, "vendor.js"), rules);
   await writeFile(path.join(dir, "favicon.svg"), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="${v.ink}"/><circle cx="16" cy="16" r="8" fill="none" stroke="${v.accent}" stroke-width="5"/></svg>\n`);
   await writeFile(path.join(dir, `${v.network}.hocon`), fill(vendorHocon, values));
