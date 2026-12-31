@@ -120,7 +120,7 @@ let panelKey = "";
 function drawPanel() {
   const txn = desk.agreement; const body = $("#panel-body");
   const put = (title, text, kids = [], actions = []) => { $("#panel-title").textContent = title; $("#panel-text").textContent = text; body.replaceChildren(...kids); $("#panel-actions").replaceChildren(...actions); };
-  const key = JSON.stringify([desk.busy, asking, resumed, txn && [txn.id, txn.phase, txn.why, txn.parties.map((p) => [p.state, p.price, p.ref])], desk.options.map((o) => [o.date, o.works, Object.keys(o.answers).length]), desk.guests]);
+  const key = JSON.stringify([desk.busy, asking, resumed, desk.cancellable, txn && [txn.id, txn.phase, txn.why, txn.parties.map((p) => [p.state, p.price, p.ref])], desk.options.map((o) => [o.date, o.works, Object.keys(o.answers).length]), desk.guests]);
   if (key === panelKey) return;
   panelKey = key;
 
@@ -153,7 +153,8 @@ function drawPanel() {
     held: [`${day} is held`, "", [el("p", { className: "timer", id: "timer" }), list], [button("Book all four", async () => { const total = desk.total(); if (await confirmBooking()) complain(await desk.bookAll({ agreementId: txn.id, total })); }), button("Let go", () => desk.letGo().then(complain), "quiet")]],
     committing: [desk.busy ? "Booking all four" : "One site hasn’t answered", desk.busy && !resumed ? "Your yes is written down in this browser before any site hears it." : resumed ? "This tab closed half way. Your yes was already written down, so the desk is asking each site what it did." : "The desk won’t guess, and won’t book twice. It keeps asking until the site says what happened.", [list], desk.busy ? [] : [button("Ask again now", () => desk.settle())]],
     unwinding: ["Taking it all back", why, [list], desk.busy ? [] : [button("Try again now", () => desk.settle())]],
-    committed: [`${day}. It’s on.`, resumed ? "The tab closed half way, and all four sites still ended up booked. Free to cancel for fifteen minutes." : "All four sites are booked. Free to cancel for fifteen minutes.", [list], [button("Take it all back", () => desk.letGo().then(complain), "quiet")]],
+    committed: [`${day}. It’s on.`, `${resumed ? "The tab closed half way, and all four sites still ended up booked." : "All four sites are booked."} ${desk.cancellable ? "Free to cancel for fifteen minutes." : "The free cancellation window has closed."}`, [list],
+      [...(desk.cancellable ? [button("Take it all back", () => desk.letGo().then(complain), "quiet")] : []), button("Plan another event", startOver, "quiet")]],
     released: ["Nothing is booked", `${why} No site has a booking, and you owe nothing.`.trim(), [], [button("Find another date", startOver)]],
     frayed: ["One site kept its booking", `${why} Contact the site below to cancel it.`, [lines(txn.parties.filter((p) => p.state === "stuck").map((p) => row(nameOf(p.peer), `ref ${p.ref}`, p.reason)))], [button("Start over", startOver)]],
   };
@@ -206,6 +207,7 @@ setInterval(() => {
     timer.textContent = `The holds lapse in ${Math.floor(left / 60_000)}:${String(Math.floor(left / 1000) % 60).padStart(2, "0")}`;
     if (left < 20_000 && !desk.busy) desk.letGo();
   }
+  if (txn?.phase === "committed") drawPanel(); // the button to take it back goes when the window closes
   // An agreement in doubt keeps asking by itself, less and less often.
   if (!desk.busy && desk.open && ["committing", "unwinding"].includes(txn.phase) && Date.now() > nextTry) {
     const age = Date.now() - txn.log.at(-1).at;

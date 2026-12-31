@@ -77,6 +77,8 @@ export class Desk extends EventTarget {
 
   setFault(id, fault) { this.faults[id] = fault; this.#tell("change"); }
   get open() { return !!this.agreement && !["committed", "released", "frayed"].includes(this.agreement.phase); }
+  /** True while every site still takes the booking back for free. */
+  get cancellable() { return this.agreement?.phase === "committed" && Math.min(...this.agreement.parties.map((p) => p.until)) > Date.now(); }
   total() { return this.agreement?.parties.reduce((sum, p) => sum + (p.price ?? 0), 0) ?? 0; }
 
   /** No partner is contacted before the visitor has seen who they are and what they are told. */
@@ -191,7 +193,7 @@ export class Desk extends EventTarget {
       guests: this.guests, partners: PARTNERS.map(({ name, role, line, origin }) => ({ name, role, line, page: `${origin}/` })),
       contact_allowed: this.agreed, busy: this.busy,
       dates_that_work: this.options.filter((o) => o.works).map((o) => ({ date: o.date, total: o.total })),
-      agreement: this.agreement ? this.report() : null,
+      agreement: this.agreement ? { ...this.report(), ...(this.agreement.phase === "committed" ? { free_to_cancel: this.cancellable } : {}) } : null,
     };
   }
 

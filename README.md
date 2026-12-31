@@ -116,6 +116,7 @@ vendor             the reference runtime
 - The four businesses are invented, and nothing is paid.
 - The keyless run uses a scripted planner in place of a model. The network, the tools and the calls between sites are the real ones. With a key, a real model makes the choices.
 - The sites keep records in browser storage, because static hosting has no server. A real business passes the library its own store.
+- A demo booking stops blocking its date after fifteen minutes, so the four calendars never fill up.
 - `Part booked` cannot be reduced to zero by any protocol. [Here is why](docs/PROTOCOL.md#what-it-cannot-do).
 
 ## License

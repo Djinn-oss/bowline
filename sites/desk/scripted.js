@@ -30,7 +30,7 @@ class ScriptedPlanner {
     if (!state) return { tool: "website_get_desk_state" };
     if (state.agreement && ["holding", "committing", "unwinding"].includes(state.agreement.phase)) return { say: "An agreement is still being finished. Let it end, then run me again." };
     if (state.agreement?.phase === "held" && !r.website_let_go) return { tool: "website_let_go" };
-    if (state.agreement?.phase === "committed" && !r.website_let_go) return { say: "All four sites are already booked. Take it back first, then run me again." };
+    if (state.agreement?.free_to_cancel) return { say: "All four sites are already booked. Press Take it all back or Plan another event, then run me again." };
     const found = r.website_find_dates;
     if (!found) return { tool: "website_find_dates", args: { guests: state.guests } };
     if (!found.ok) return { say: found.reason ?? "The four sites were not asked." };
