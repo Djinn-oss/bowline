@@ -20,6 +20,10 @@ Vercel names are global. The command checks them first and stops before it publi
 
 If Vercel gives a site some other address, or you use your own domain, add `"origin": "https://…"` to that site in `sites.config.json` and run the command again.
 
+## If Vercel refuses the commit author
+
+On the free plan Vercel accepts a private repository only when the last commit is yours. Connect your GitHub account under [Vercel account settings](https://vercel.com/account/settings/authentication), and commit with an address that GitHub knows as yours.
+
 ## Check it like a judge
 
 ```sh
