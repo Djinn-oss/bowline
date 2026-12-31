@@ -145,7 +145,7 @@ function drawPanel() {
   const why = desk.report().reason ?? "";
   const views = {
     holding: ["Placing four free holds", `${day}. If one site says no, the others let go.`, [list], []],
-    held: [`${day} is held`, "", [el("p", { className: "timer", id: "timer" }), list], [button("Book all four", async () => { if (await confirmBooking()) complain(await desk.bookAll({ agreementId: desk.agreement.id, total: desk.total() })); }), button("Let go", () => desk.letGo().then(complain), "quiet")]],
+    held: [`${day} is held`, "", [el("p", { className: "timer", id: "timer" }), list], [button("Book all four", async () => { const total = desk.total(); if (await confirmBooking()) complain(await desk.bookAll({ agreementId: txn.id, total })); }), button("Let go", () => desk.letGo().then(complain), "quiet")]],
     committing: [desk.busy ? "Booking all four" : "One site hasn’t answered", desk.busy && !resumed ? "Your yes is written down in this browser before any site hears it." : resumed ? "This tab closed half way. Your yes was already written down, so the desk is asking each site what it did." : "The desk won’t guess, and won’t book twice. It keeps asking until the site says what happened.", [list], desk.busy ? [] : [button("Ask again now", () => desk.settle())]],
     unwinding: ["Taking it all back", why, [list], desk.busy ? [] : [button("Try again now", () => desk.settle())]],
     committed: [`${day}. It’s on.`, resumed ? "The tab closed half way, and all four sites still ended up booked. Free to cancel for fifteen minutes." : "All four sites are booked. Free to cancel for fifteen minutes.", [list], [button("Take it all back", () => desk.letGo().then(complain), "quiet")]],
