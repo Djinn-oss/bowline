@@ -29,9 +29,12 @@ try {
     const first = document.querySelector("#ns-msgs .ns-msg.bot");
     if (first) first.textContent = "I can find a date that works for a hall, food, a band and shuttles, hold it for free, and book all four together. You approve every step.";
   }
-  document.querySelector("#scripted-run").addEventListener("click", (event) => runScripted({ engine, trace, button: event.currentTarget, log: document.querySelector("#scripted-log"), askPartner }));
+  const scripted = document.querySelector("#scripted-run");
+  scripted.addEventListener("click", (event) => runScripted({ engine, trace, button: event.currentTarget, log: document.querySelector("#scripted-log"), askPartner }));
+  scripted.textContent = "Run the agents without a key";
+  scripted.disabled = false;
 } catch (error) {
   status.textContent = "The agents could not load. Everything else on this page still works.";
-  document.querySelector("#scripted-run").disabled = true;
+  document.querySelector("#scripted-run").textContent = "The agents could not load";
   console.error("The agent runtime did not start", error);
 }
