@@ -86,10 +86,10 @@ function drawStage() {
   PARTNERS.forEach((p, i) => {
     const card = cards[i]; const out = card.querySelector(".state");
     if (!txn) {
-      const seen = desk.options.filter((o) => o.answers[p.id]); const free = seen.filter((o) => o.answers[p.id].ok).length;
+      const seen = desk.options.filter((o) => o.answers[p.id]); const free = seen.filter((o) => o.answers[p.id].ok).length; const silent = seen.some((o) => o.answers[p.id].unknown);
       stage.set(i, asking ? "asking" : seen.length ? "asked" : "idle");
       card.dataset.state = "";
-      out.replaceChildren(...(asking ? ["Checking its calendar"] : seen.length ? [el("b", { textContent: `${free} of ${seen.length}` }), " dates free"] : [p.short]));
+      out.replaceChildren(...(asking ? ["Checking its calendar"] : silent ? ["Did not answer"] : seen.length ? [el("b", { textContent: `${free} of ${seen.length}` }), " dates free"] : [p.short]));
       return;
     }
     const party = txn.parties.find((x) => x.peer === p.id); const look = partyLook(party, txn);
@@ -105,7 +105,7 @@ function drawStage() {
   $("#hub-sub").textContent = sub;
 }
 function hubWords(txn) {
-  if (!txn) return asking ? ["Asking", "48 questions, four sites"] : desk.options.length ? [`${desk.options.filter((o) => o.works).length} dates work`, "for all four"] : ["Nothing tied", "yet"];
+  if (!txn) return asking ? ["Asking", "48 questions, four sites"] : desk.silent().length ? ["No answer", "from every site yet"] : desk.options.length ? [`${desk.options.filter((o) => o.works).length} dates work`, "for all four"] : ["Nothing tied", "yet"];
   const done = txn.parties.filter((p) => p.state === "committed").length;
   return {
     holding: ["Holding", "all or none"], held: ["All held", "nothing booked"], committing: txn.parties.some((p) => p.state === "unsure") ? ["Waiting", `${done} booked, asking the rest`] : ["Booking", `${done} of 4`],
@@ -132,6 +132,11 @@ function drawPanel() {
   }
   if (!txn) {
     const working = desk.options.filter((o) => o.works);
+    const quiet = asking ? [] : desk.silent();
+    if (quiet.length && !working.length) {
+      return put(quiet.length === 1 ? `${quiet[0].name} did not answer` : `${quiet.length} sites did not answer`, "The connection may be slow. That is not a no, and nothing was held.",
+        [lines(quiet.map((p) => row(p.name, "", new URL(p.origin).host)))], [button("Ask again", () => desk.findDates({ guests: desk.guests }).then(complain)), button("Change the guest count", startOver, "quiet")]);
+    }
     const head = el("tr", {}, el("th", { textContent: "Date" }), ...PARTNERS.map((p) => el("th", { textContent: p.role.replace("The ", "").replace("ride home", "ride") })), el("th", { textContent: "All four" }));
     const rows = desk.options.map((o, i) => {
       const dots = PARTNERS.map((p) => { const a = o.answers[p.id]; const i = el("i", { className: a ? (a.ok ? "yes" : "no") : "wait", title: a ? (a.ok ? money(a.price) : a.reason) : "Asking" }); i.style.setProperty("--accent", p.accent); i.setAttribute("role", "img"); i.setAttribute("aria-label", `${p.name}: ${i.title}`); return el("td", { className: "dot" }, i); });

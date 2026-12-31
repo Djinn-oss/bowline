@@ -35,6 +35,7 @@ class ScriptedPlanner {
     if (!found) return { tool: "website_find_dates", args: { guests: state.guests } };
     if (!found.ok) return { say: found.reason ?? "The four sites were not asked." };
     const best = found.dates.filter((d) => d.works).sort((a, b) => a.total - b.total)[0];
+    if (!best && found.did_not_answer) return { say: `${found.did_not_answer.join(", ")} did not answer, so I held nothing. Run me again to ask once more.` };
     if (!best) return { say: "No date works for all four sites, so I held nothing." };
     if (!r.terms_reader) return { tool: "terms_reader", args: { request: "How long does a hold last, and what does taking a booking back cost?" } };
     if (kitchen && !r[kitchen]) return { tool: kitchen, args: { request: `What is included for ${state.guests} guests on ${best.date}, and what does it cost?` } };

@@ -2,11 +2,15 @@
 
 const PROTOCOL = "bowline/1";
 
-/** Open a participant page. The frame loads on the first call, never before. */
-export function framePeer({ url, connectMs = 10_000 }) {
+/**
+ * Open a participant page. The frame loads on the first `open` or `call`, never before.
+ * Await `open` before a call that has a deadline, so that a slow first load is not taken
+ * for a site that does not answer.
+ */
+export function framePeer({ url, connectMs = 20_000 }) {
   const origin = new URL(url).origin;
   let link = null;
-  const open = () => new Promise((resolve, reject) => {
+  const connect = () => new Promise((resolve, reject) => {
     const frame = document.createElement("iframe");
     frame.hidden = true;
     frame.title = `Agreement desk at ${origin}`;
@@ -26,12 +30,16 @@ export function framePeer({ url, connectMs = 10_000 }) {
     window.addEventListener("message", greet);
     document.body.append(frame);
   });
+  const reach = async () => {
+    link ??= connect();
+    const mine = link;
+    try { return await mine; } catch (error) { if (link === mine) link = null; throw error; }
+  };
   return {
     url, origin,
+    async open() { await reach(); },
     async call(op, payload = {}) {
-      link ??= open();
-      let live;
-      try { live = await link; } catch (error) { link = null; throw error; }
+      const live = await reach();
       const id = ++live.next;
       return new Promise((resolve) => { live.waiting.set(id, resolve); live.port.postMessage({ id, op, payload }); });
     },

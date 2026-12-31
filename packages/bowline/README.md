@@ -56,6 +56,8 @@ if (held.phase === "held" && await visitorSaysYes(held)) {
 }
 ```
 
+`peer.open()` loads a partner's page ahead of time. Await it before you hold, so a slow first load does not count against the reply deadline.
+
 If several tabs can share one journal, pass a `lock` built on `navigator.locks`. The demo's `desk.js` shows how.
 
 ## Test it

@@ -43,6 +43,9 @@ export class Desk extends EventTarget {
     });
   }
 
+  /** Load the partners' pages first. Only then does the clock on their answers start. */
+  #reach() { return Promise.all(Object.values(this.wires).map((wire) => wire.open?.().catch(() => {}))); }
+
   // The faults a visitor switches on happen here, on the wire, to the real partner frames.
   async #wire(id, op, payload) {
     if ((this.darkUntil[id] ?? 0) > Date.now()) return never();
@@ -93,6 +96,7 @@ export class Desk extends EventTarget {
       this.options = weekendDates().map((date) => ({ date, answers: {} }));
       if (this.agreement) this.agreement = null;
       this.#tell("asking");
+      await this.#reach();
       await Promise.all(this.options.map(async (option, i) => {
         await wait(i * 70);
         for (const { peer, answer } of await this.coordinator.quote(PARTNERS.map((p) => ({ peer: p.id, request: { date: option.date, guests } })))) option.answers[peer] = answer;
@@ -101,10 +105,13 @@ export class Desk extends EventTarget {
         this.#tell("change");
       }));
       this.#tell("asked");
-      const silent = PARTNERS.filter((p) => this.options.some((o) => o.answers[p.id].unknown)).map((p) => p.name);
+      const silent = this.silent().map((p) => p.name);
       return { ok: true, guests, ...(silent.length ? { did_not_answer: silent } : {}), dates: this.options.map((o) => ({ date: o.date, works: o.works, ...(o.works ? { total: o.total } : { refused_by: PARTNERS.filter((p) => !o.answers[p.id].ok).map((p) => `${p.name}: ${o.answers[p.id].reason}`) }) })) };
     });
   }
+
+  /** The sites that left a question unanswered. Silence is not a "no". */
+  silent() { return PARTNERS.filter((p) => this.options.some((o) => o.answers[p.id]?.unknown)); }
 
   /** Free holds at all four sites. `approved` means the visitor pressed the button that lists them. */
   holdDate({ date }, { approved = false } = {}) {
@@ -115,6 +122,7 @@ export class Desk extends EventTarget {
     return this.#as("placing holds", async () => {
       const lines = PARTNERS.map((p) => ({ partner: p, ...option.answers[p.id] }));
       if (!approved && await this.ask.hold({ date, guests: this.guests, lines, total: option.total }) !== true) return { ok: false, reason: "The visitor did not want the holds. Nothing was held." };
+      await this.#reach();
       const txn = await this.coordinator.hold(PARTNERS.map((p) => ({ peer: p.id, request: { date, guests: this.guests }, maxPrice: option.answers[p.id].price })));
       return this.report(txn);
     });
@@ -157,7 +165,7 @@ export class Desk extends EventTarget {
     this.guests = last.parties[0].request.guests;
     if (!this.open) return last;
     this.#tell("resumed", last);
-    await this.#as("picking up where this tab stopped", () => this.coordinator.recover());
+    await this.#as("picking up where this tab stopped", async () => { await this.#reach(); return this.coordinator.recover(); });
     this.agreement = await this.coordinator.journal.load(last.id);
     this.#tell("change");
     return this.agreement;

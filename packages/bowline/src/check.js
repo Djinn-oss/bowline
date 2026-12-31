@@ -9,7 +9,7 @@ export async function checkParticipant(peer, { onResult = () => {}, newId = () =
     return reply && typeof reply === "object" ? reply : { ok: false, reason: "Empty reply." };
   };
   let about;
-  try { about = await call("describe"); } catch (error) { say("Opens its agreement desk", false, String(error.message || error)); return results; }
+  try { await peer.open?.(); about = await call("describe"); } catch (error) { say("Opens its agreement desk", false, String(error.message || error)); return results; }
   if (!say("Opens its agreement desk", about.ok && about.protocol === "bowline/1", about.ok ? about.name : about.reason)) return results;
   const timed = Number.isFinite(about.holdMs) && about.holdMs >= 30_000 && Number.isFinite(about.undoMs);
   say("Says how long a hold and a free cancellation last", timed, timed ? `${Math.round(about.holdMs / 60_000)} min and ${Math.round(about.undoMs / 60_000)} min` : "holdMs must be at least 30000, and undoMs a number.");
